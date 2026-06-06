@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сканер штрихкодов</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+    <div id="reader"></div>
+    <p>Последний считанный: <span id="last">—</span></p>
+    <p id="status"></p>
+
+    <script>
+        const html5Qrcode = new Html5Qrcode("reader");
+        let lastCode = null;
+        let lastTime = 0;
+
+        function onScanSuccess(decodedText, decodedResult) {
+            const now = Date.now();
+            if (decodedText === lastCode && (now - lastTime) < 3000) {
+                // Дубль за 3 секунды — игнорируем
+                return;
+            }
+            lastCode = decodedText;
+            lastTime = now;
+            document.getElementById('last').innerText = decodedText;
+            // Отправка данных боту
+            if (window.Telegram && Telegram.WebApp) {
+                Telegram.WebApp.sendData(decodedText);
+                document.getElementById('status').innerText = `Отправлено: ${decodedText}`;
+            }
+        }
+
+        function onScanError(error) {
+            // Игнорируем мелкие ошибки сканирования
+        }
+
+        html5Qrcode.start(
+            { facingMode: "environment" }, // задняя камера
+            { fps: 10, qrbox: 250 },
+            onScanSuccess,
+            onScanError
+        ).catch(err => {
+            alert("Ошибка запуска камеры: " + err);
+        });
+    </script>
+</body>
+</html>
